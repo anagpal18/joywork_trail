@@ -1,0 +1,7 @@
+# Account config: the ONLY portal input a human writes by hand.
+# One file per client x customer. Everything else about the site is discovered.
+account_id: brightwater__larkspur
+portal_id: larkspur                       # -> portals/larkspur/profile.yaml (written by discover.py)
+base_url: "${LARKSPUR_URL}"               # read from .env
+credentials_ref: LARKSPUR                 # -> LARKSPUR_USERNAME / LARKSPUR_PASSWORD in .env
+browser_profile_dir: ".browser/brightwater__larkspur"   # saved cookies; gitignored

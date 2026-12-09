@@ -1,0 +1,14 @@
+# Secrets and logged-in browser state: never commit
+.env
+.browser/
+# Local run output
+runs/
+data/ledger.sqlite
+data/proof/
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+# Client data: invoices and saved portal pages
+recon/
+data/invoices/

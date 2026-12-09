@@ -1,0 +1,235 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Portal profile contract",
+  "description": "A portal is supported when its profile passes this schema. Sections are optional so a half-discovered (draft) profile still loads; profiles.py decides which TASKS a profile is complete enough to run.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["portal_id", "status", "display_name", "allowed_domains", "invoicing_model", "billing_ref"],
+  "properties": {
+    "portal_id": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+    "status": { "enum": ["draft", "approved"] },
+    "discovered_at": { "type": "string" },
+    "display_name": { "type": "string" },
+    "allowed_domains": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "invoicing_model": { "enum": ["po_flip", "work_order", "standalone"] },
+
+    "formats": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "date": { "type": "string" },
+        "decimal": { "enum": ["1,234.56", "1234.56", "1.234,56", "1234,56", "1 234,56"] }
+      }
+    },
+
+    "billing_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "pattern", "label"],
+      "properties": {
+        "type": { "enum": ["purchase_order", "work_order", "none"] },
+        "pattern": { "type": "string" },
+        "label": { "type": "string" }
+      }
+    },
+
+    "login": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["steps", "success_check"],
+      "properties": {
+        "steps": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/login_step" } },
+        "success_check": { "$ref": "#/$defs/check" },
+        "mfa": { "enum": ["none", "totp", "email_code", "sms"] }
+      }
+    },
+
+    "startup": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["dismiss"],
+        "properties": {
+          "dismiss": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["role", "name"],
+            "properties": {
+              "role": { "type": "string" },
+              "name": { "type": "string" },
+              "optional": { "type": "boolean" }
+            }
+          }
+        }
+      }
+    },
+
+    "find_billing_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "match"],
+      "properties": {
+        "path": { "type": "array", "items": { "type": "string" } },
+        "search": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["box_label"],
+          "properties": { "box_label": { "type": "string" }, "button": { "type": "string" } }
+        },
+        "match": { "enum": ["exact_cell"] },
+        "pagination": { "enum": ["none", "numbered", "next"] }
+      }
+    },
+
+    "read_billing_record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["header", "status_map"],
+      "properties": {
+        "header": {
+          "description": "canonical field -> label shown on the record page",
+          "type": "object",
+          "required": ["status"],
+          "additionalProperties": { "type": ["string", "null"] }
+        },
+        "lines_table": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["columns"],
+          "properties": {
+            "columns": {
+              "description": "canonical column -> table header text (null = portal does not show it)",
+              "type": "object",
+              "additionalProperties": { "type": ["string", "null"] }
+            }
+          }
+        },
+        "status_map": {
+          "type": "object",
+          "additionalProperties": { "enum": ["invoiceable", "not_invoiceable", "unknown"] }
+        }
+      }
+    },
+
+    "create_invoice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "field_map", "submit"],
+      "properties": {
+        "entry": { "$ref": "#/$defs/control" },
+        "creates_draft_on_entry": { "enum": [true, false, "unknown"] },
+        "field_map": {
+          "description": "canonical field -> where it goes on the form",
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["type"],
+            "properties": {
+              "label": { "type": "string" },
+              "column": { "type": "string" },
+              "type": { "enum": ["text", "date", "decimal", "money", "integer"] }
+            }
+          }
+        },
+        "upload": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "label": { "type": "string" },
+            "required": { "type": "boolean" },
+            "max_mb": { "type": ["number", "null"] },
+            "types": { "type": "array", "items": { "type": "string" } }
+          }
+        },
+        "submit": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label"],
+          "properties": {
+            "label": { "type": "string" },
+            "request": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "method": { "type": "string" }, "url_pattern": { "type": "string" } }
+            }
+          }
+        },
+        "confirmation": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "text_pattern": { "type": "string" }, "id_pattern": { "type": "string" } }
+        }
+      }
+    },
+
+    "invoice_list": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "columns", "status_map"],
+      "properties": {
+        "path": { "type": "array", "items": { "type": "string" } },
+        "columns": {
+          "type": "object",
+          "required": ["invoice_number", "status"],
+          "additionalProperties": { "type": ["string", "null"] }
+        },
+        "status_map": {
+          "type": "object",
+          "additionalProperties": { "enum": ["submitted", "approved", "rejected", "paid", "unknown"] }
+        }
+      }
+    },
+
+    "forbidden": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "labels": { "type": "array", "items": { "type": "string" } },
+        "url_patterns": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+
+    "rules": { "type": "object" },
+
+    "hints": {
+      "description": "plain-language notes for the LLM, keyed by task name",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    }
+  },
+
+  "$defs": {
+    "control": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "name"],
+      "properties": { "role": { "type": "string" }, "name": { "type": "string" } }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": { "text_visible": { "type": "string" }, "url_contains": { "type": "string" } }
+    },
+    "login_step": {
+      "type": "object",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "maxProperties": 1,
+      "properties": {
+        "fill_secret": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["label", "secret"],
+          "properties": {
+            "label": { "type": "string" },
+            "secret": { "enum": ["username", "password"] }
+          }
+        },
+        "click": { "$ref": "#/$defs/control" }
+      }
+    }
+  }
+}

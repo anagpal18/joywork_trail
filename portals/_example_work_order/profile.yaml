@@ -1,0 +1,42 @@
+# TEST FIXTURE, not a real portal.
+# A made-up work-order portal. It exists to prove the profile contract is not
+# shaped around purchase orders: it must load and validate with zero engine changes.
+portal_id: _example_work_order
+status: draft
+display_name: "Example Work Order Hub"
+allowed_domains: ["workorders.example.test"]
+invoicing_model: work_order
+formats: { date: "DD/MM/YYYY", decimal: "1.234,56" }
+
+billing_ref: { type: work_order, pattern: "^WO-\\d+$", label: "Work Order #" }
+
+login:
+  steps:
+    - fill_secret: { label: "Email", secret: username }
+    - fill_secret: { label: "Password", secret: password }
+    - click: { role: button, name: "Log in" }
+  success_check: { text_visible: "Log out" }
+  mfa: email_code
+
+find_billing_record:
+  path: ["Work Orders"]
+  search: { box_label: "Find a work order" }
+  match: exact_cell
+  pagination: next
+
+read_billing_record:
+  # Work orders carry a not-to-exceed limit instead of a remaining PO balance.
+  header: { status: "State", total: "Approved Amount", nte_limit: "NTE" }
+  status_map: { "Completed": invoiceable, "In Progress": not_invoiceable, "Cancelled": not_invoiceable }
+
+invoice_list:
+  path: ["Billing", "My Invoices"]
+  columns: { invoice_number: "Invoice", status: "State", amount: "Amount" }
+  status_map: { "Received": submitted, "Paid": paid, "Returned": rejected }
+
+forbidden:
+  labels: ["Company Profile"]
+  url_patterns: ["*/account/*"]
+
+rules:
+  invoice_total_must_not_exceed_nte: true

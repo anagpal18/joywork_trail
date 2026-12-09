@@ -1,0 +1,14 @@
+# Browser automation
+playwright>=1.49
+# LLM (Claude) client
+anthropic>=2.17
+# Data models and profile validation
+pydantic>=2.7
+PyYAML>=6.0
+jsonschema>=4.21
+# PDF text extraction
+pdfplumber>=0.11
+# .env loading
+python-dotenv>=1.0
+# Tests
+pytest>=8.0
